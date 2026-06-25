@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI秘書</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#6366f1">
+<style>
+:root{
+  --bg:#f8fafc;--s1:#fff;--s2:#f1f5f9;--s3:#e2e8f0;--s4:#cbd5e1;
+  --ac:#6366f1;--ac2:#4f46e5;--ac-light:#eef2ff;
+  --tx:#0f172a;--tx2:#64748b;--tx3:#94a3b8;
+  --red:#ef4444;--green:#10b981;--yellow:#f59e0b;
+  --r:10px;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04)
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Segoe UI',sans-serif;min-height:100vh}
+a{color:var(--ac);text-decoration:none}
+header{background:var(--s1);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;border-bottom:1px solid var(--s3);box-shadow:var(--shadow)}
+.logo{font-size:16px;font-weight:700;color:var(--ac);display:flex;align-items:center;gap:6px}
+nav{display:flex;background:var(--s1);border-top:1px solid var(--s3);position:fixed;bottom:0;left:0;right:0;z-index:100;box-shadow:0 -1px 3px rgba(0,0,0,.06)}
+nav button{flex:1;padding:10px 4px 8px;background:none;border:none;color:var(--tx3);cursor:pointer;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .15s}
+nav button .ic{font-size:18px}
+nav button.active{color:var(--ac)}
+main{padding:14px 14px 74px;max-width:600px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+
+/* カード */
+.card{background:var(--s1);border-radius:var(--r);padding:16px;margin-bottom:10px;border:1px solid var(--s3);box-shadow:var(--shadow)}
+
+/* 統計 */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--s1);border-radius:var(--r);padding:12px 8px;text-align:center;border:1px solid var(--s3);box-shadow:var(--shadow)}
+.stat .num{font-size:22px;font-weight:800}.stat .lbl{font-size:11px;color:var(--tx2);margin-top:2px}
+.stat.arc .num{color:var(--tx3)}.stat.rev .num{color:var(--yellow)}.stat.rd .num{color:var(--green)}
+
+/* ボタン */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:600;transition:all .15s;line-height:1}
+.btn:hover{filter:brightness(.95)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-p{background:var(--ac);color:#fff}
+.btn-p:hover{background:var(--ac2)}
+.btn-s{background:var(--s2);color:var(--tx);border:1px solid var(--s3)}
+.btn-g{background:var(--green);color:#fff}
+.btn-r{background:var(--red);color:#fff}
+.btn-full{width:100%}
+
+/* メールカード */
+.ecard{background:var(--s1);border-radius:var(--r);padding:14px;margin-bottom:8px;border:1px solid var(--s3);border-left:3px solid var(--yellow);box-shadow:var(--shadow)}
+.ecard .es{font-weight:600;font-size:14px;margin-bottom:3px;color:var(--tx)}
+.ecard .ef{font-size:12px;color:var(--tx2);margin-bottom:6px;display:flex;align-items:center;gap:4px}
+.ecard .em{font-size:13px;color:var(--tx2);margin-bottom:10px;line-height:1.5}
+.ecard .actions{display:flex;gap:6px;flex-wrap:wrap}
+
+/* タスクカード */
+.tcard{background:var(--s1);border-radius:var(--r);padding:12px 14px;margin-bottom:6px;border:1px solid var(--s3);display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
+.tbadge{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--s2);color:var(--tx2);white-space:nowrap;font-weight:600}
+.tbadge.hi{background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+
+/* フォーム */
+input,textarea,select{width:100%;background:var(--s1);border:1.5px solid var(--s3);border-radius:8px;color:var(--tx);padding:10px 12px;font-size:14px;outline:none;transition:border-color .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-light)}
+textarea{resize:vertical;min-height:110px}
+label{display:block;font-size:13px;color:var(--tx2);margin:10px 0 5px;font-weight:500}
+label:first-child{margin-top:0}
+
+/* 返信タブ */
+.rtabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.rtab{padding:6px 14px;border-radius:6px;border:1.5px solid var(--s3);background:var(--s1);color:var(--tx2);cursor:pointer;font-size:13px;font-weight:500;transition:all .15s}
+.rtab:hover{border-color:var(--ac);color:var(--ac)}
+.rtab.active{background:var(--ac);color:#fff;border-color:var(--ac)}
+
+/* モーダル */
+.mo{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:200;align-items:flex-end;backdrop-filter:blur(2px)}
+.mo.open{display:flex}
+.mb{background:var(--s1);border-radius:14px 14px 0 0;padding:20px;width:100%;max-height:92vh;overflow-y:auto}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.mt{font-size:17px;font-weight:700}
+.mc{background:var(--s2);border:none;color:var(--tx2);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+
+/* スピナー */
+.si{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+.si-dark{border:2px solid var(--s3);border-top-color:var(--ac)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* トースト */
+#toast{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);background:var(--tx);color:#fff;padding:9px 18px;border-radius:8px;font-size:13px;z-index:300;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+#toast.show{opacity:1}
+
+.empty{text-align:center;padding:30px 20px;color:var(--tx3)}
+.empty .ei{font-size:34px;margin-bottom:8px}
+.sec{font-size:14px;font-weight:700;color:var(--tx);margin:16px 0 8px;display:flex;align-items:center;gap:6px}
+.sec:first-child{margin-top:0}
+.send-area{border-top:1px solid var(--s3);padding-top:12px;margin-top:12px}
+.sent-ok{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px;font-size:13px;color:var(--green);margin-top:8px;display:none;font-weight:500}
+
+/* 検索結果 */
+.sitem{padding:12px 0;border-bottom:1px solid var(--s3);display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sitem:last-child{border-bottom:none}
+.sitem-left{flex:1;min-width:0}
+.sitem-sub{font-size:14px;font-weight:500;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sitem-meta{font-size:12px;color:var(--tx3);margin-top:2px}
+.gmail-link{background:var(--ac-light);color:var(--ac);border:1px solid #c7d2fe;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.gmail-link:hover{background:#e0e7ff}
+
+/* 設定 */
+.cfg-row{display:flex;gap:8px;align-items:center}
+.cfg-row input{flex:1}
+.info-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--s3);font-size:13px}
+.info-row:last-child{border-bottom:none}
+.info-row .k{color:var(--tx2)}.info-row .v{color:var(--tx);font-weight:500}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🤖 AI秘書</div>
+  <div style="font-size:11px;color:var(--tx3)" id="last-check"></div>
+</header>
+<main>
+
+<!-- ホーム -->
+<div class="tab active" id="tab-home">
+  <div class="stats">
+    <div class="stat arc"><div class="num" id="s-arc">-</div><div class="lbl">🗑️ アーカイブ</div></div>
+    <div class="stat rd"><div class="num" id="s-rd">-</div><div class="lbl">📋 既読</div></div>
+    <div class="stat rev"><div class="num" id="s-rev">-</div><div class="lbl">⚠️ 要確認</div></div>
+  </div>
+  <button class="btn btn-p btn-full" onclick="loadTriage()" id="btn-triage" style="margin-bottom:14px">
+    📬 メールを今すぐチェック
+  </button>
+
+  <div class="sec">✍️ クイック返信案</div>
+  <div class="card">
+    <textarea id="quick-input" placeholder="• メール・LINE・Slackの文章を貼り付け&#10;• 一般WebページのURLを貼り付け&#10;→ 内容を読んで返信案を作成します&#10;※ Gmailは「返信案を見る」ボタンをご利用ください" style="min-height:120px"></textarea>
+    <div style="margin-top:8px">
+      <button class="btn btn-p btn-full" onclick="quickGenReply()" id="btn-quick-gen">✨ 返信案を生成</button>
+    </div>
+    <div id="quick-result" style="display:none;margin-top:14px">
+      <div id="ctx-type-badge" style="font-size:11px;color:var(--ac);font-weight:600;margin-bottom:8px"></div>
+      <div class="rtabs" id="quick-rtabs">
+        <button class="rtab active" onclick="switchQt('formal',this)">フォーマル</button>
+        <button class="rtab" onclick="switchQt('concise',this)">簡潔</button>
+        <button class="rtab" onclick="switchQt('casual',this)">カジュアル</button>
+        <button class="rtab" onclick="switchQt('short',this)">短め</button>
+      </div>
+      <textarea id="quick-reply-text" style="min-height:150px"></textarea>
+      <div style="margin-top:8px">
+        <button class="btn btn-s btn-full" onclick="copyText('quick-reply-text')">📋 コピー</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">⚠️ 要確認メール</div>
+  <div id="email-list"><div class="empty"><div class="ei">📭</div>「メールをチェック」を押してください</div></div>
+
+  <div class="sec">📋 今日のタスク</div>
+  <div id="task-list"><div class="empty"><div class="ei">⏳</div><span style="font-size:13px">読み込み中...</span></div></div>
+</div>
+
+<!-- タスク登録 -->
+<div class="tab" id="tab-task">
+  <div class="card">
+    <label>タスク名 *</label>
+    <input type="text" id="task-title" placeholder="例：〇〇さんにメール返信">
+    <label>実行日時</label>
+    <input type="datetime-local" id="task-date">
+    <label>優先度</label>
+    <select id="task-priority">
+      <option value="medium">中</option>
+      <option value="high">高</option>
+      <option value="low">低</option>
+    </select>
+    <div style="margin-top:14px">
+      <button class="btn btn-g btn-full" onclick="addTask()" id="btn-add-task">📝 Notionに登録</button>
+    </div>
+  </div>
+</div>
+
+<!-- 検索 -->
+<div class="tab" id="tab-search">
+  <div class="card">
+    <div style="display:flex;gap:8px">
+      <input type="text" id="sq" placeholder="キーワードで検索...">
+      <button class="btn btn-p" onclick="searchEmails()" id="btn-search" style="padding:10px 14px">🔍</button>
+    </div>
+  </div>
+  <div id="search-results"></div>
+</div>
+
+<!-- 設定 -->
+<div class="tab" id="tab-cfg">
+  <div class="card">
+    <div class="sec" style="margin-top:0">⚙️ API設定</div>
+    <label>Google AI APIキー（返信案生成に使用）</label>
+    <div class="cfg-row">
+      <input type="password" id="cfg-gkey" placeholder="AQ.xxx...">
+      <button class="btn btn-p" onclick="saveCfg()" id="btn-save-cfg" style="white-space:nowrap">保存</button>
+    </div>
+    <div id="cfg-status" style="font-size:12px;color:var(--tx2);margin-top:6px"></div>
+    <div style="margin-top:8px;font-size:12px;color:var(--tx3)">
+      🔗 <a href="https://aistudio.google.com/apikey" target="_blank">Google AI Studio でキー取得</a>
+    </div>
+  </div>
+  <div class="card">
+    <div class="sec" style="margin-top:0">📊 連携情報</div>
+    <div class="info-row"><span class="k">Gmail</span><span class="v">okb190.info@gmail.com</span></div>
+    <div class="info-row"><span class="k">Notion DB</span><span class="v">タスク管理</span></div>
+    <div class="info-row"><span class="k">自動仕分け</span><span class="v" style="color:var(--green)">毎日 5:00 / 12:00</span></div>
+    <div class="info-row"><span class="k">月次診断</span><span class="v" style="color:var(--green)">毎月1日 10:00</span></div>
+  </div>
+</div>
+
+</main>
+
+<nav>
+  <button class="active" onclick="showTab('home',this)"><span class="ic">🏠</span>ホーム</button>
+  <button onclick="showTab('task',this)"><span class="ic">📝</span>タスク</button>
+  <button onclick="showTab('search',this)"><span class="ic">🔍</span>検索</button>
+  <button onclick="showTab('cfg',this)"><span class="ic">⚙️</span>設定</button>
+</nav>
+
+<!-- 返信モーダル -->
+<div class="mo" id="reply-modal">
+  <div class="mb">
+    <div class="mh">
+      <div class="mt">返信案</div>
+      <button class="mc" onclick="closeMo('reply-modal')">✕</button>
+    </div>
+    <div id="mo-email-info" style="margin-bottom:12px;padding:10px;background:var(--s2);border-radius:8px;font-size:13px"></div>
+    <div class="rtabs" id="modal-rtabs">
+      <button class="rtab active" onclick="switchMt('formal',this)">フォーマル</button>
+      <button class="rtab" onclick="switchMt('concise',this)">簡潔</button>
+      <button class="rtab" onclick="switchMt('casual',this)">カジュアル</button>
+      <button class="rtab" onclick="switchMt('short',this)">短め</button>
+    </div>
+    <textarea id="mo-reply-text" style="min-height:160px;width:100%"></textarea>
+    <div class="send-area">
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-s" style="flex:1" onclick="copyText('mo-reply-text')">📋 コピー</button>
+        <button class="btn btn-g" style="flex:1" onclick="sendReply()" id="btn-send">📤 送信</button>
+      </div>
+      <div class="sent-ok" id="sent-ok">✅ 送信しました！</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API='';
+let _emails=[];
+let _mReplies={};
+let _qReplies={};
+let _currentEmail=null;
+
+function showTab(n,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+n).classList.add('active');
+  btn.classList.add('active');
+}
+
+function toast(msg,ms=2500){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),ms);
+}
+
+function setBtn(id,loading,html){
+  const el=document.getElementById(id);if(!el)return;
+  el.disabled=loading;
+  el.innerHTML=loading?`<span class="si"></span>`:html;
+}
+
+function esc(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function closeMo(id){document.getElementById(id).classList.remove('open');}
+
+function copyText(id){
+  navigator.clipboard.writeText(document.getElementById(id).value||'');
+  toast('📋 コピーしました');
+}
+
+// Gmailリンク生成（メールIDからGmail URLを生成）
+function gmailUrl(email){
+  if(email.id){
+    return `https://mail.google.com/mail/u/0/#inbox/${email.id}`;
+  }
+  // フォールバック: 検索
+  const q=encodeURIComponent(`subject:${email.subject||''}`);
+  return `https://mail.google.com/mail/u/0/#search/${q}`;
+}
+
+// ─── メールチェック ────────────────────────────────────────────────────────────
+async function loadTriage(){
+  setBtn('btn-triage',true,'');
+  try{
+    const d=await(await fetch(API+'/api/emails/triage')).json();
+    if(d.error)throw new Error(d.error);
+    document.getElementById('s-arc').textContent=d.archived??0;
+    document.getElementById('s-rd').textContent=d.read??0;
+    document.getElementById('s-rev').textContent=d.needsReview??0;
+    document.getElementById('last-check').textContent=new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+'更新';
+    _emails=d.emails||[];
+    renderEmails();
+  }catch(e){toast('⚠️ '+e.message);}
+  finally{setBtn('btn-triage',false,'📬 メールを今すぐチェック');}
+}
+
+function renderEmails(){
+  const el=document.getElementById('email-list');
+  if(!_emails.length){
+    el.innerHTML='<div class="empty"><div class="ei">🎉</div><div style="font-size:13px">要確認メールはありません</div></div>';
+    return;
+  }
+  el.innerHTML=_emails.map((e,i)=>`
+    <div class="ecard">
+      <div class="es">${esc(e.subject)}</div>
+      <div class="ef">📮 <span>${esc(e.from)}</span></div>
+      <div class="em">${esc(e.summary)}</div>
+      <div class="actions">
+        <button class="btn btn-p" style="font-size:12px;padding:7px 12px" onclick="openReplyModal(${i})">✍️ 返信案を見る</button>
+        <a class="gmail-link" href="${esc(gmailUrl(e))}" target="_blank">✉️ Gmailで開く</a>
+      </div>
+    </div>`).join('');
+}
+
+// ─── 今日のタスク ──────────────────────────────────────────────────────────────
+async function loadTodayTasks(){
+  try{
+    const d=await(await fetch(API+'/api/tasks/today')).json();
+    const el=document.getElementById('task-list');
+    if(!d.tasks?.length){
+      el.innerHTML='<div class="empty"><div class="ei">✅</div><div style="font-size:13px">今日のタスクはありません</div></div>';
+      return;
+    }
+    el.innerHTML=d.tasks.map(t=>{
+      const time=t.dueDate?new Date(t.dueDate).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'';
+      const badge=t.priority==='高'?'<span class="tbadge hi">高</span>':'';
+      return`<div class="tcard">
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600;color:var(--tx)">${esc(t.title)}</div>
+          ${time?`<div style="font-size:12px;color:var(--ac);margin-top:2px">⏰ ${time}</div>`:''}
+        </div>${badge}
+      </div>`;
+    }).join('');
+  }catch{
+    document.getElementById('task-list').innerHTML='<div class="empty"><div class="ei">⚠️</div><div style="font-size:13px">取得失敗</div></div>';
+  }
+}
+
+// ─── クイック返信案 ────────────────────────────────────────────────────────────
+async function quickGenReply(){
+  const text=document.getElementById('quick-input').value.trim();
+  if(!text){toast('文章を貼り付けてください');return;}
+  setBtn('btn-quick-gen',true,'');
+  try{
+    const d=await(await fetch(API+'/api/reply-draft',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text})
+    })).json();
+    if(d.error)throw new Error(d.error);
+    _qReplies=d.replies||{};
+    const typeLabel={'gmail':'📧 GmailURLから取得','url':'🌐 Webページから取得','text':'📝 テキストから生成'};
+    const ctxBadge=document.getElementById('ctx-type-badge');
+    if(ctxBadge)ctxBadge.textContent=typeLabel[d.contextType]||'';
+    document.getElementById('quick-result').style.display='block';
+    document.getElementById('quick-reply-text').value=_qReplies.formal||'';
+    document.querySelectorAll('#quick-rtabs .rtab').forEach((t,i)=>t.classList.toggle('active',i===0));
+  }catch(e){toast('⚠️ '+e.message);}
+  finally{setBtn('btn-quick-gen',false,'✨ 返信案を生成');}
+}
+
+function switchQt(type,btn){
+  document.getElementById('quick-reply-text').value=_qReplies[type]||'';
+  document.querySelectorAll('#quick-rtabs .rtab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ─── 返信モーダル ──────────────────────────────────────────────────────────────
+async function openReplyModal(idx){
+  const email=_emails[idx];if(!email){toast('データなし');return;}
+  _currentEmail=email;
+  document.getElementById('mo-email-info').innerHTML=
+    `<strong style="display:block;margin-bottom:2px">${esc(email.subject)}</strong>`+
+    `<span style="color:var(--tx3)">${esc(email.from)}</span>`;
+  document.getElementById('mo-reply-text').value='返信案を生成中...';
+  document.getElementById('sent-ok').style.display='none';
+  document.getElementById('reply-modal').classList.add('open');
+  try{
+    const d=await(await fetch(API+'/api/emails/reply',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({subject:email.subject,from:email.from,summary:email.summary})
+    })).json();
+    if(d.error)throw new Error(d.error);
+    _mReplies=d.replies||{};
+    document.getElementById('mo-reply-text').value=_mReplies.formal||'';
+    document.querySelectorAll('#modal-rtabs .rtab').forEach((t,i)=>t.classList.toggle('active',i===0));
+  }catch(e){
+    document.getElementById('mo-reply-text').value='生成失敗: '+e.message;
+  }
+}
+
+function switchMt(type,btn){
+  document.getElementById('mo-reply-text').value=_mReplies[type]||'';
+  document.querySelectorAll('#modal-rtabs .rtab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ─── アプリ内送信 ──────────────────────────────────────────────────────────────
+async function sendReply(){
+  const body=document.getElementById('mo-reply-text').value.trim();
+  if(!body){toast('本文が空です');return;}
+  if(!confirm('このメールを送信しますか？')){return;}
+  setBtn('btn-send',true,'');
+  try{
+    const d=await(await fetch(API+'/api/emails/send-reply',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        messageId:_currentEmail?.id,
+        to:_currentEmail?.from,
+        subject:'Re: '+(_currentEmail?.subject||''),
+        body
+      })
+    })).json();
+    if(d.error)throw new Error(d.error);
+    document.getElementById('sent-ok').style.display='block';
+    toast('✅ 送信しました！');
+  }catch(e){toast('⚠️ 送信失敗: '+e.message);}
+  finally{setBtn('btn-send',false,'📤 送信');}
+}
+
+// ─── タスク登録 ────────────────────────────────────────────────────────────────
+async function addTask(){
+  const title=document.getElementById('task-title').value.trim();
+  if(!title){toast('タスク名を入力してください');return;}
+  setBtn('btn-add-task',true,'');
+  try{
+    const body={title,priority:document.getElementById('task-priority').value};
+    const dueDate=document.getElementById('task-date').value;
+    if(dueDate)body.dueDate=new Date(dueDate).toISOString();
+    const d=await(await fetch(API+'/api/tasks',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    })).json();
+    if(d.error)throw new Error(d.error);
+    toast('✅ Notionに登録しました！');
+    document.getElementById('task-title').value='';
+    document.getElementById('task-date').value='';
+    loadTodayTasks();
+  }catch(e){toast('⚠️ '+e.message);}
+  finally{setBtn('btn-add-task',false,'📝 Notionに登録');}
+}
+
+// ─── メール検索 ────────────────────────────────────────────────────────────────
+async function searchEmails(){
+  const q=document.getElementById('sq').value.trim();
+  if(!q){toast('キーワードを入力してください');return;}
+  const btn=document.getElementById('btn-search');
+  btn.disabled=true;btn.innerHTML='<span class="si si-dark"></span>';
+  try{
+    const d=await(await fetch(API+'/api/emails/search?q='+encodeURIComponent(q))).json();
+    if(d.error)throw new Error(d.error);
+    const emails=d.emails||[];
+    const el=document.getElementById('search-results');
+    if(!emails.length){
+      el.innerHTML='<div class="empty"><div class="ei">🔍</div><div style="font-size:13px">見つかりませんでした</div></div>';
+      return;
+    }
+    el.innerHTML='<div class="card">'+emails.map(e=>{
+      const gUrl=esc(gmailUrl(e));
+      const date=e.date?new Date(e.date).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'}):'';
+      return`<div class="sitem">
+        <div class="sitem-left">
+          <div class="sitem-sub">${esc(e.subject||'(件名なし)')}</div>
+          <div class="sitem-meta">📮 ${esc(e.from||'')} ${date?'· '+date:''}</div>
+        </div>
+        <a class="gmail-link" href="${gUrl}" target="_blank">✉️ 開く</a>
+      </div>`;
+    }).join('')+'</div>';
+  }catch(e){toast('⚠️ '+e.message);}
+  finally{btn.disabled=false;btn.innerHTML='🔍';}
+}
+document.getElementById('sq').addEventListener('keydown',e=>{if(e.key==='Enter')searchEmails();});
+
+// ─── 設定 ──────────────────────────────────────────────────────────────────────
+async function loadCfg(){
+  try{
+    const d=await(await fetch(API+'/api/config')).json();
+    document.getElementById('cfg-status').innerHTML=
+      d.hasGoogleKey
+        ? `<span style="color:var(--green);font-weight:500">✅ Google APIキー設定済み</span> <span style="color:var(--tx3)">${esc(d.googleApiKey)}</span>`
+        : '<span style="color:var(--yellow)">⚠️ APIキー未設定（Claudeで動作中）</span>';
+  }catch{}
+}
+async function saveCfg(){
+  const googleApiKey=document.getElementById('cfg-gkey').value.trim();
+  if(!googleApiKey){toast('APIキーを入力してください');return;}
+  setBtn('btn-save-cfg',true,'');
+  try{
+    const d=await(await fetch(API+'/api/config',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({googleApiKey})
+    })).json();
+    if(d.ok){toast('✅ 保存しました');document.getElementById('cfg-gkey').value='';loadCfg();}
+  }catch(e){toast('⚠️ '+e.message);}
+  finally{setBtn('btn-save-cfg',false,'保存');}
+}
+
+// 初期ロード
+loadTodayTasks();
+loadCfg();
+</script>
+</body>
+</html>
